@@ -5,7 +5,7 @@ REM Ga naar de map waar dit .cmd-bestand staat (ook als het als administrator st
 REM pushd werkt ook met netwerkpaden en wisselt zo nodig van schijf
 PUSHD "%~dp0"
 
-powershell -ExecutionPolicy Bypass -File "%~dp0Update-Apps.ps1" -Update -ImportList "%~dp0apps-to-update-admin.txt"
+powershell -ExecutionPolicy Bypass -File "%~dp0Update-Apps.ps1" -Update -ImportList "%~dp0apps-to-update_admin.txt"
 
 POPD
 PAUSE
