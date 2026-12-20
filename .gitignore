@@ -3,13 +3,14 @@
 # ============================================================================
 
 # --- Persoonlijke lijsten -----------------------------------------------------
-# apps.txt en apps-to-update.txt bevatten welke software jij hebt. Niet uploaden.
+# apps_admin.txt, apps_user.txt, apps-to-update-admin.txt en apps-to-update-user.txt
+# bevatten welke software jij hebt. Niet uploaden.
 # De *.TEMPLATE-bestanden (bijv. apps.txt.TEMPLATE) worden WEL meegenomen.
 *.txt
 !*.TEMPLATE
 
 # --- Logbestanden -------------------------------------------------------------
-# Update-Apps.log
+# Update-Apps_admin.log en Update-Apps_user.log
 *.log
 
 # --- Rommel van Windows en editors --------------------------------------------

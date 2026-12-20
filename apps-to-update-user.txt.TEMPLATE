@@ -1,0 +1,60 @@
+# ============================================================================
+# apps-to-update-user.txt  -  APPS IN JE EIGEN GEBRUIKERSACCOUNT
+# ============================================================================
+#
+# Dit is de lijst voor apps die alleen in JOUW gebruikersaccount zijn
+# geinstalleerd (user-scope). Ze worden bijgewerkt zonder beheerdersrechten
+# met "Update-Apps-from_list_user.cmd" (normaal starten, NIET als administrator)
+# of met:
+#
+#     .\Update-Apps.ps1 -Update -AllowNonAdmin -ImportList .\apps-to-update-user.txt
+#
+# Het logboek heet dan Update-Apps_user.log.
+#
+# WAAROM EEN APARTE LIJST?
+#   winget ziet alleen de apps van het account waaronder het script draait, plus
+#   de apps die voor de hele computer zijn geinstalleerd. Gebruik je een apart
+#   administratoraccount, dan ziet het script daaronder jouw gebruikersapps niet
+#   (zoals Git, Docker Desktop of Zoom als die per gebruiker zijn geinstalleerd).
+#   Zulke apps op "apps-to-update-admin.txt" worden dan niet gevonden en dus niet
+#   bijgewerkt.
+#
+# WELKE APP HOORT OP WELKE LIJST?
+#   1. Start "Update-Apps-view.cmd" NORMAAL (in je gewone account).
+#      Dat maakt "apps_user.txt".
+#   2. Start "Update-Apps-view.cmd" ALS ADMINISTRATOR.
+#      Dat maakt "apps_admin.txt".
+#   3. Vergelijk de twee lijsten:
+#        - Staat een app in BEIDE lijsten, dan is hij voor de hele computer
+#          geinstalleerd: zet hem op "apps-to-update-admin.txt".
+#        - Staat een app ALLEEN in apps_user.txt, dan zet je hem op DEZE lijst.
+#        - Staat een app ALLEEN in apps_admin.txt, dan zet je hem op
+#          "apps-to-update-admin.txt".
+#
+# FORMAAT (een app per regel):
+#
+#     Id;Naam;Huidige versie;Nieuwe versie
+#
+# Alleen het Id (het deel voor de eerste ;) telt. Dit mag dus ook:
+#
+#     Git.Git
+#
+# REGELS
+#   - Een regel die met # begint wordt genegeerd.
+#   - Lege regels worden genegeerd.
+#   - Is er geen enkele actieve regel, dan geeft het script een foutmelding
+#     en installeert het niets.
+#
+# LET OP
+#   Vraagt een app toch om beheerdersrechten (bijvoorbeeld omdat hij voor de hele
+#   computer is geinstalleerd), dan mislukt de update of verschijnt een UAC-melding.
+#   Zet die app dan op "apps-to-update-admin.txt". Het logbestand toont de uitvoer
+#   van winget.
+#
+# VOORBEELDEN (haal de # weg om een app actief te maken):
+#
+#   Git.Git
+#   Zoom.Zoom
+#
+# ---- Jouw apps hieronder ----------------------------------------------------
+

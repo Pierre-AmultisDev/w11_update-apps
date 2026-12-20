@@ -11,10 +11,18 @@
 
 .PARAMETER Update
     Schakel updatemodus in: het script vraagt per app of die bijgewerkt mag worden.
-    Werkt alleen als het script als beheerder draait.
+    Werkt alleen als het script als beheerder draait (tenzij -AllowNonAdmin is opgegeven).
+
+.PARAMETER AllowNonAdmin
+    Staat -Update ook toe ZONDER beheerdersrechten. Bedoeld voor apps die in je eigen
+    gebruikersaccount zijn geinstalleerd (user-scope). Draai het script dan normaal,
+    niet als administrator. Apps die voor de hele computer zijn geinstalleerd vragen
+    wel om beheerdersrechten en kunnen dan mislukken of een UAC-melding geven.
 
 .PARAMETER ExportList
     Schrijf de gevonden updates naar dit bestand (een app per regel: Id;Naam;Huidig;Nieuw).
+    Aan de bestandsnaam wordt automatisch _admin (met beheerdersrechten) of _user
+    (zonder beheerdersrechten) toegevoegd: apps.txt wordt apps_admin.txt of apps_user.txt.
     Verwijder regels of zet een # ervoor voor apps die je niet wilt updaten.
 
 .PARAMETER ImportList
@@ -26,6 +34,7 @@
 
 .PARAMETER LogPath
     Pad van het logbestand. Standaard: Update-Apps.log naast het script.
+    Ook hier wordt _admin of _user toegevoegd: Update-Apps_admin.log of Update-Apps_user.log.
 
 .EXAMPLE
     .\Update-Apps.ps1
@@ -33,14 +42,15 @@
 
 .EXAMPLE
     .\Update-Apps.ps1 -ExportList .\apps.txt
-    (kijkmodus, en maakt de lijst apps.txt)
+    (kijkmodus, en maakt de lijst apps_admin.txt of apps_user.txt)
 
 .EXAMPLE
-    .\Update-Apps.ps1 -Update -ImportList .\apps.txt
-    (updatemodus als beheerder, alleen apps uit apps.txt)
+    .\Update-Apps.ps1 -Update -ImportList .\apps-to-update-admin.txt
+    (updatemodus als beheerder, alleen apps uit apps-to-update-admin.txt)
 #>
 param(
     [switch]$Update,
+    [switch]$AllowNonAdmin,
     [string]$ExportList,
     [string]$ImportList,
     [switch]$IncludeUnknown,
@@ -49,12 +59,37 @@ param(
 
 [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 
+# --- Account: administrator of gewone gebruiker -----------------------------
+# Dit wordt als eerste bepaald, omdat de bestandsnamen van het logboek en van de
+# uitvoer (-ExportList) er een achtervoegsel van krijgen:
+#   _admin = het script draait met beheerdersrechten
+#   _user  = het script draait zonder beheerdersrechten
+$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
+           ).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+$AccountSuffix = if ($isAdmin) { "_admin" } else { "_user" }
+
+function Add-AccountSuffix {
+    # Zet het achtervoegsel voor de extensie: apps.txt -> apps_admin.txt
+    # Staat het achtervoegsel er al, dan blijft de naam ongewijzigd.
+    param([string]$Path)
+    if ([string]::IsNullOrWhiteSpace($Path)) { return $Path }
+    $naam = [System.IO.Path]::GetFileNameWithoutExtension($Path)
+    if ($naam.EndsWith($AccountSuffix, [System.StringComparison]::OrdinalIgnoreCase)) { return $Path }
+    $dir  = [System.IO.Path]::GetDirectoryName($Path)
+    $ext  = [System.IO.Path]::GetExtension($Path)
+    $nieuw = "$naam$AccountSuffix$ext"
+    if ([string]::IsNullOrEmpty($dir)) { return $nieuw }
+    return (Join-Path $dir $nieuw)
+}
+
 # --- Logboek ---------------------------------------------------------------
 $logPathGegeven = -not [string]::IsNullOrWhiteSpace($LogPath)
 if (-not $logPathGegeven) {
     $logDir = if ($PSScriptRoot) { $PSScriptRoot } else { $env:USERPROFILE }
     $LogPath = Join-Path $logDir "Update-Apps.log"
 }
+$logPadOrigineel = $LogPath
+$LogPath = Add-AccountSuffix $LogPath
 
 function Write-Log {
     param(
@@ -74,11 +109,13 @@ function Write-Log {
 
 $ScriptNaam = if ($PSCommandPath) { Split-Path $PSCommandPath -Leaf } else { "Update-Apps.ps1" }
 $exportGegeven = -not [string]::IsNullOrWhiteSpace($ExportList)
+$exportOrigineel = $ExportList
+if ($exportGegeven) { $ExportList = Add-AccountSuffix $ExportList }
 $importGegeven = -not [string]::IsNullOrWhiteSpace($ImportList)
 
 Write-Log "==================== Start Update-Apps ====================" -NoConsole
-Write-Log "Gebruiker: $env:USERNAME | Computer: $env:COMPUTERNAME" -NoConsole
-Write-Log "Opties: Update=$($Update.IsPresent) ExportList=$ExportList ImportList=$ImportList IncludeUnknown=$($IncludeUnknown.IsPresent) LogPath=$LogPath" -NoConsole
+Write-Log "Gebruiker: $env:USERNAME | Computer: $env:COMPUTERNAME | Beheerder: $isAdmin | Achtervoegsel bestanden: $AccountSuffix" -NoConsole
+Write-Log "Opties: Update=$($Update.IsPresent) AllowNonAdmin=$($AllowNonAdmin.IsPresent) ExportList=$ExportList ImportList=$ImportList IncludeUnknown=$($IncludeUnknown.IsPresent) LogPath=$LogPath" -NoConsole
 
 # --- Controles -------------------------------------------------------------
 if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
@@ -106,11 +143,8 @@ if ($importGegeven) {
     }
 }
 
-$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
-           ).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-
-# Updaten mag alleen met -Update EN beheerdersrechten. Anders: kijkmodus.
-$updateMode = ($Update.IsPresent -and $isAdmin)
+# Updaten mag alleen met -Update EN beheerdersrechten (of -AllowNonAdmin). Anders: kijkmodus.
+$updateMode = ($Update.IsPresent -and ($isAdmin -or $AllowNonAdmin.IsPresent))
 
 # --- Melding: in welke modus start het script? ----------------------------
 Write-Host ""
@@ -120,10 +154,17 @@ if ($isAdmin) {
 } else {
     Write-Log "Beheerdersrechten: NEE" -Level WARN -Color Yellow
 }
+Write-Log "Draait als gebruiker: $env:USERDOMAIN\$env:USERNAME (winget ziet alleen de apps van dit account en de apps voor de hele computer)" -Color DarkGray
+Write-Log "Bestandsnamen: logboek en uitvoer krijgen het achtervoegsel '$AccountSuffix' (_admin = met beheerdersrechten, _user = zonder)." -Color DarkGray
 
 if ($updateMode) {
     Write-Log "MODUS: UPDATE" -Color Cyan
-    Write-Log "Het script start met beheerdersrechten en de optie -Update is opgegeven." -Color Gray
+    if ($isAdmin) {
+        Write-Log "Het script start met beheerdersrechten en de optie -Update is opgegeven." -Color Gray
+    } else {
+        Write-Log "De opties -Update en -AllowNonAdmin zijn opgegeven: het script draait ZONDER beheerdersrechten." -Level WARN -Color Yellow
+        Write-Log "Alleen apps die in je eigen gebruikersaccount zijn geinstalleerd kunnen zo worden bijgewerkt. Apps voor de hele computer vragen om beheerdersrechten en kunnen mislukken of een UAC-melding geven." -Level WARN -Color Yellow
+    }
     Write-Log "Wat er gaat gebeuren: het script toont eerst alle beschikbare updates en vraagt daarna per app of die geinstalleerd mag worden (Ja / Nee / Alles hierna / Stoppen). Er wordt niets geinstalleerd zonder jouw bevestiging, behalve na de keuze 'Alles hierna'." -Color Gray
 }
 elseif ($isAdmin -and -not $Update.IsPresent) {
@@ -137,6 +178,7 @@ elseif (-not $isAdmin -and $Update.IsPresent) {
     Write-Log "De optie -Update is opgegeven, maar het script start zonder beheerdersrechten." -Color Gray
     Write-Log "Wat er gaat gebeuren: het script toont alleen welke updates beschikbaar zijn. Er wordt niets geinstalleerd." -Color Gray
     Write-Log "Start PowerShell als beheerder (rechtermuisklik op Start > Terminal (beheerder)) en voer het script daar opnieuw uit met -Update." -Color Gray
+    Write-Log "Gaat het om apps in je eigen gebruikersaccount? Gebruik dan -Update -AllowNonAdmin (normaal starten, niet als administrator)." -Color Gray
 }
 else {
     Write-Log "MODUS: KIJKEN (standaard)" -Level WARN -Color Yellow
@@ -150,6 +192,12 @@ if ($importGegeven) {
 }
 if ($exportGegeven) {
     Write-Log "EXPORT: de gevonden updates worden opgeslagen in '$ExportList'." -Color Cyan
+    if ($ExportList -ne $exportOrigineel) {
+        Write-Log "Let op: het achtervoegsel '$AccountSuffix' is aan de bestandsnaam toegevoegd (opgegeven: '$exportOrigineel'), zodat de uitvoer van het administrator- en het gebruikersaccount niet door elkaar loopt." -Level WARN -Color Yellow
+    }
+}
+if ($logPathGegeven -and ($LogPath -ne $logPadOrigineel)) {
+    Write-Log "Let op: het achtervoegsel '$AccountSuffix' is aan de naam van het logbestand toegevoegd (opgegeven: '$logPadOrigineel')." -Level WARN -Color Yellow
 }
 Write-Host "============================================================" -ForegroundColor DarkGray
 
@@ -157,14 +205,16 @@ Write-Host "============================================================" -Foreg
 $opties = @(
     @{ Naam = "Update"; Gegeven = $Update.IsPresent
        Tekst = "Installeert updates, met per app een vraag om bevestiging. Werkt alleen als beheerder. Zonder deze optie blijft het script in kijkmodus." },
+    @{ Naam = "AllowNonAdmin"; Gegeven = $AllowNonAdmin.IsPresent
+       Tekst = "Staat -Update toe zonder beheerdersrechten, voor apps in je eigen gebruikersaccount. Zonder deze optie wordt er zonder beheerder nooit geinstalleerd." },
     @{ Naam = "ExportList"; Gegeven = $exportGegeven
-       Tekst = "Slaat de gevonden updates op in een tekstbestand, bijvoorbeeld -ExportList .\apps.txt. Die lijst kun je aanpassen en daarna gebruiken met -ImportList." },
+       Tekst = "Slaat de gevonden updates op in een tekstbestand, bijvoorbeeld -ExportList .\apps.txt (het bestand wordt dan apps_admin.txt of apps_user.txt). Die lijst kun je aanpassen en daarna gebruiken met -ImportList." },
     @{ Naam = "ImportList"; Gegeven = $importGegeven
        Tekst = "Gebruikt een lijst als filter, bijvoorbeeld -ImportList .\apps.txt. Alleen apps op die lijst worden getoond en bijgewerkt. Zonder deze optie worden alle gevonden updates meegenomen." },
     @{ Naam = "IncludeUnknown"; Gegeven = $IncludeUnknown.IsPresent
        Tekst = "Toont ook apps waarvan winget de huidige versie niet kent. Zonder deze optie ontbreken die in de lijst." },
     @{ Naam = "LogPath"; Gegeven = $logPathGegeven
-       Tekst = "Kies zelf waar het logbestand komt, bijvoorbeeld -LogPath D:\Logs\updates.log. Nu: $LogPath" }
+       Tekst = "Kies zelf waar het logbestand komt, bijvoorbeeld -LogPath D:\Logs\updates.log. Er wordt automatisch _admin of _user aan de naam toegevoegd. Nu: $LogPath" }
 )
 $nietGegeven = @($opties | Where-Object { -not $_.Gegeven })
 if ($nietGegeven.Count -gt 0) {
@@ -253,6 +303,7 @@ if ($importGegeven) {
     if ($zonderUpdate.Count -gt 0) {
         Write-Log "Op de lijst, maar zonder beschikbare update (al up-to-date of onbekend bij winget):" -Level INFO -Color DarkGray
         foreach ($z in $zonderUpdate) { Write-Log "  - $z" -Color DarkGray }
+        Write-Log "Tip: staat een app hier ten onrechte? Apps die alleen in een ANDER gebruikersaccount zijn geinstalleerd zijn onzichtbaar voor dit account. Het script draait nu als $env:USERDOMAIN\$env:USERNAME." -Color DarkGray
         Write-Host ""
     }
     Write-Log "$($alleApps.Count) update(s) gevonden, waarvan $($apps.Count) op de lijst." -Color Cyan
@@ -265,6 +316,7 @@ if ($exportGegeven) {
     } else {
         $uitvoer = @(
             "# Update-Apps lijst - gemaakt op $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')",
+            "# Gemaakt als: $env:USERDOMAIN\$env:USERNAME (type: $($AccountSuffix.TrimStart('_')))",
             "# Formaat per regel: Id;Naam;Huidige versie;Nieuwe versie",
             "# Verwijder een regel, of zet er een # voor, om die app NIET te updaten.",
             "# Gebruik de lijst daarna met: .\$ScriptNaam -Update -ImportList `"$ExportList`""
@@ -302,7 +354,7 @@ if (-not $updateMode) {
         Write-Log "Wil je deze updates installeren? Start PowerShell als beheerder en voer uit: .\$ScriptNaam -Update" -Color Gray
     }
     if (-not $exportGegeven -and -not $importGegeven) {
-        Write-Log "Alleen bepaalde apps updaten? Maak eerst een lijst met -ExportList .\apps.txt, pas die aan en gebruik hem met -ImportList .\apps.txt" -Color Gray
+        Write-Log "Alleen bepaalde apps updaten? Maak eerst een lijst met -ExportList .\apps.txt (het bestand heet dan apps${AccountSuffix}.txt), zet de gewenste apps in een eigen lijst en gebruik die met -ImportList." -Color Gray
     }
     Write-Log "==================== Einde (kijkmodus) ====================" -NoConsole
     exit 0

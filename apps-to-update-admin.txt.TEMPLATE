@@ -1,17 +1,28 @@
 # ============================================================================
-# apps-to-update.txt  -  JOUW LIJST MET APPS DIE BIJGEWERKT MOGEN WORDEN
+# apps-to-update-admin.txt  -  APPS DIE ALS ADMINISTRATOR BIJGEWERKT MOGEN WORDEN
 # ============================================================================
 #
 # Alleen apps op deze lijst worden door het script getoond en bijgewerkt.
 # Alle andere apps worden genegeerd. Dit bestand wordt gebruikt door
-# "Update-Apps-from_list.cmd" en door de optie -ImportList.
+# "Update-Apps-from_list_admin.cmd" (start als administrator) en door de optie
+# -ImportList:
+#
+#     .\Update-Apps.ps1 -Update -ImportList .\apps-to-update-admin.txt
+#
+# Het logboek heet dan Update-Apps_admin.log.
+#
+# WAT HOORT HIER?
+#   Apps die voor de hele computer zijn geinstalleerd en apps die in je
+#   administratoraccount staan. Apps in je eigen gebruikersaccount horen op
+#   "apps-to-update-user.txt".
 #
 # HOE MAAK JE DIT BESTAND?
-#   1. Hernoem dit bestand naar "apps-to-update.txt" (haal .TEMPLATE weg),
+#   1. Hernoem dit bestand naar "apps-to-update-admin.txt" (haal .TEMPLATE weg),
 #      of maak een kopie met die naam.
 #   2. Vul de lijst op een van deze manieren:
-#        a) Draai het script met -ExportList .\apps.txt, open apps.txt en
-#           kopieer de regels van de apps die je wilt updaten hierheen.
+#        a) Start "Update-Apps-view.cmd" ALS ADMINISTRATOR. Dat maakt
+#           "apps_admin.txt". Open dat bestand en kopieer de regels van de apps
+#           die je wilt updaten hierheen.
 #        b) Typ de Id's zelf in (zie hieronder hoe je een Id vindt).
 #
 # FORMAAT (een app per regel):

@@ -1,13 +1,21 @@
 # ============================================================================
-# apps.txt  -  LIJST VAN GEVONDEN UPDATES (wordt door het script gemaakt)
+# apps_admin.txt / apps_user.txt  -  LIJST VAN GEVONDEN UPDATES (door het script gemaakt)
 # ============================================================================
 #
 # Dit bestand maak je NIET met de hand. Het script schrijft het zelf, met:
 #
 #     .\Update-Apps.ps1 -ExportList .\apps.txt
 #
-# Dat draait in kijkmodus: er wordt niets geinstalleerd. Het script zet alle
-# apps waarvoor winget een update vindt in dit bestand.
+# of door "Update-Apps-view.cmd" te starten. Dat draait in kijkmodus: er wordt
+# niets geinstalleerd. Het script zet alle apps waarvoor winget een update vindt
+# in dit bestand.
+#
+# DE NAAM KRIJGT AUTOMATISCH _admin OF _user
+#   Het script voegt een achtervoegsel toe, zodat de lijsten van de twee accounts
+#   niet door elkaar lopen:
+#     - met beheerdersrechten gestart (als administrator)  -> apps_admin.txt
+#     - zonder beheerdersrechten gestart (normaal)         -> apps_user.txt
+#   Hetzelfde geldt voor het logboek: Update-Apps_admin.log en Update-Apps_user.log.
 #
 # Dit template laat zien hoe zo'n bestand eruit ziet. Een echte lijst
 # overschrijft het bestand telkens opnieuw.
@@ -23,7 +31,9 @@
 #   VideoLAN.VLC;VLC media player;3.0.19;3.0.21
 #
 # VOLGENDE STAP:
-#   Kopieer de apps die je WEL wilt updaten naar "apps-to-update.txt".
-#   Zie "apps-to-update.txt.TEMPLATE" voor uitleg.
+#   Kopieer de apps die je WEL wilt updaten naar:
+#     - "apps-to-update-admin.txt"  (apps die je als administrator bijwerkt)
+#     - "apps-to-update-user.txt"   (apps in je eigen gebruikersaccount)
+#   Zie de bijbehorende .TEMPLATE-bestanden voor uitleg.
 #
 # Regels die met een # beginnen en lege regels worden altijd genegeerd.
