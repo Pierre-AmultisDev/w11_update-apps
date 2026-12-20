@@ -1,11 +1,22 @@
-# Persoonlijke lijsten met apps NIET uploaden (bevatten wat jij geinstalleerd hebt).
-# De *.TEMPLATE-bestanden worden wel meegenomen.
+# ============================================================================
+# .gitignore voor Update-Apps
+# ============================================================================
+
+# --- Persoonlijke lijsten -----------------------------------------------------
+# apps.txt en apps-to-update.txt bevatten welke software jij hebt. Niet uploaden.
+# De *.TEMPLATE-bestanden (bijv. apps.txt.TEMPLATE) worden WEL meegenomen.
 *.txt
 !*.TEMPLATE
 
-# Logbestanden van het script
+# --- Logbestanden -------------------------------------------------------------
+# Update-Apps.log
 *.log
 
-# Windows-rommel
+# --- Rommel van Windows en editors --------------------------------------------
 Thumbs.db
 desktop.ini
+$RECYCLE.BIN/
+*.bak
+*.tmp
+.vscode/
+.idea/
