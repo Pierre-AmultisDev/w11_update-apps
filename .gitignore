@@ -1,0 +1,11 @@
+# Persoonlijke lijsten met apps NIET uploaden (bevatten wat jij geinstalleerd hebt).
+# De *.TEMPLATE-bestanden worden wel meegenomen.
+*.txt
+!*.TEMPLATE
+
+# Logbestanden van het script
+*.log
+
+# Windows-rommel
+Thumbs.db
+desktop.ini

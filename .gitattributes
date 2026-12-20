@@ -1,0 +1,16 @@
+# =============================================================================
+#
+# @package    
+# @container  
+# @name       .gitattibutes
+# @purpose    Set behavior for git
+# @version    v0.0.1  2022-04-29
+# @author     pierre@amultis.dev
+# @copyright  (C) Pierre Veelen
+#
+# =============================================================================
+
+# Set default behavior to automatically normalize line endings.
+* text=auto encoding=UTF-8
+*.sh  text eol=lf
+*.cmd text eol=crlf

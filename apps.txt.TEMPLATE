@@ -1,0 +1,29 @@
+# ============================================================================
+# apps.txt  -  LIJST VAN GEVONDEN UPDATES (wordt door het script gemaakt)
+# ============================================================================
+#
+# Dit bestand maak je NIET met de hand. Het script schrijft het zelf, met:
+#
+#     .\Update-Apps.ps1 -ExportList .\apps.txt
+#
+# Dat draait in kijkmodus: er wordt niets geinstalleerd. Het script zet alle
+# apps waarvoor winget een update vindt in dit bestand.
+#
+# Dit template laat zien hoe zo'n bestand eruit ziet. Een echte lijst
+# overschrijft het bestand telkens opnieuw.
+#
+# FORMAAT (een app per regel, gescheiden door puntkomma's):
+#
+#     Id ; Naam ; Huidige versie ; Nieuwe versie
+#
+# Voorbeeld van een gemaakte lijst (hier uitgeschakeld met een #):
+#
+#   Mozilla.Firefox;Mozilla Firefox;120.0;121.0
+#   7zip.7zip;7-Zip;23.01;24.08
+#   VideoLAN.VLC;VLC media player;3.0.19;3.0.21
+#
+# VOLGENDE STAP:
+#   Kopieer de apps die je WEL wilt updaten naar "apps-to-update.txt".
+#   Zie "apps-to-update.txt.TEMPLATE" voor uitleg.
+#
+# Regels die met een # beginnen en lege regels worden altijd genegeerd.

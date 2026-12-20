@@ -1,0 +1,46 @@
+# ============================================================================
+# apps-to-update.txt  -  JOUW LIJST MET APPS DIE BIJGEWERKT MOGEN WORDEN
+# ============================================================================
+#
+# Alleen apps op deze lijst worden door het script getoond en bijgewerkt.
+# Alle andere apps worden genegeerd. Dit bestand wordt gebruikt door
+# "Update-Apps-from_list.cmd" en door de optie -ImportList.
+#
+# HOE MAAK JE DIT BESTAND?
+#   1. Hernoem dit bestand naar "apps-to-update.txt" (haal .TEMPLATE weg),
+#      of maak een kopie met die naam.
+#   2. Vul de lijst op een van deze manieren:
+#        a) Draai het script met -ExportList .\apps.txt, open apps.txt en
+#           kopieer de regels van de apps die je wilt updaten hierheen.
+#        b) Typ de Id's zelf in (zie hieronder hoe je een Id vindt).
+#
+# FORMAAT (een app per regel):
+#
+#     Id;Naam;Huidige versie;Nieuwe versie
+#
+# Alleen het Id (het deel voor de eerste ;) telt. Dit mag dus ook:
+#
+#     Mozilla.Firefox
+#
+# REGELS
+#   - Een regel die met # begint wordt genegeerd (opmerking of uitgeschakelde app).
+#   - Lege regels worden genegeerd.
+#   - Hoofdletters maken niet uit.
+#   - Is er geen enkele actieve regel, dan geeft het script een foutmelding
+#     en installeert het niets.
+#   - Een app op de lijst zonder beschikbare update wordt gewoon overgeslagen.
+#
+# HOE VIND JE HET ID VAN EEN APP?
+#   Open een terminal en typ:
+#
+#     winget list              (alles wat geinstalleerd is, met Id)
+#     winget search firefox    (zoeken op naam)
+#
+# VOORBEELDEN (haal de # weg om een app actief te maken):
+#
+#   Mozilla.Firefox
+#   7zip.7zip
+#   VideoLAN.VLC;VLC media player;3.0.19;3.0.21
+#
+# ---- Jouw apps hieronder ----------------------------------------------------
+
